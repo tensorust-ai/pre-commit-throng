@@ -1,0 +1,41 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  hook:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: hook
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pre-commit
+      - name: passing crate commits
+        run: |
+          d="$RUNNER_TEMP/demo"; mkdir -p "$d"; cd "$d"
+          git init -q; git config user.email ci@example.com; git config user.name ci
+          cargo init -q --lib --name demo
+          printf 'repos:\n  - repo: %s\n    rev: %s\n    hooks:\n      - id: throng-check\n' "$GITHUB_WORKSPACE/hook" "$(git -C "$GITHUB_WORKSPACE/hook" rev-parse HEAD)" > .pre-commit-config.yaml
+          pre-commit install
+          git add -A
+          git commit -qm "passing" 
+          echo "commit with passing tests: ok"
+      - name: failing test blocks the commit
+        run: |
+          cd "$RUNNER_TEMP/demo"
+          printf '\n#[test]\nfn broken() { assert_eq!(1 + 1, 3); }\n' >> src/lib.rs
+          git add -A
+          if git commit -qm "failing"; then echo "commit went through with a failing test"; exit 1; fi
+          echo "failing test blocked the commit: ok"

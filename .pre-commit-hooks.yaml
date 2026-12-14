@@ -1,0 +1,16 @@
+- id: throng-check
+  name: throng check (verified build + tests)
+  description: Runs the repo's real build and tests through throng's cached verification engine. Fails the commit when they fail.
+  entry: throng-pre-commit check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, pre-push, manual]
+- id: throng-check-pre-push
+  name: throng check before push
+  description: Same as throng-check, installed only for the pre-push stage.
+  entry: throng-pre-commit check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
